@@ -1,0 +1,653 @@
+{
+  "name": "Manager - Orquestador de soporte",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        176,
+        0
+      ],
+      "id": "1d9fe560-5440-4d23-9ef9-e0171db21e80",
+      "name": "Mensaje del cliente",
+      "webhookId": "0a94299b-d2fe-4715-b331-4d4ed001e6f0"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        224
+      ],
+      "id": "1b69894c-1cf7-416b-9b3d-10dcd9279f2f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "Sos un clasificador de intenciones de soporte. Respondé ÚNICAMENTE con UNA de estas etiquetas, sin explicaciones, sin puntuación y sin otro texto:\nBILLING\nTECH_SUPPORT\nSALES\nUNKNOWN\nUsá BILLING para facturas, pagos y cobros. TECH_SUPPORT para fallas o errores técnicos. SALES para precios, planes y compras. Si el mensaje es ambiguo, está fuera de estas categorías o dudás, respondé UNKNOWN."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5651cb9b-2908-438e-b4bf-b2519bbeba62",
+      "name": "Triaje IA",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.trim().toUpperCase() }}",
+                    "rightValue": "BILLING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b48cbe70-cd1e-45be-b72c-635a1737210e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "BILLING"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "08fd2a97-28b0-4a64-af3e-d4d72ec4581f",
+                    "leftValue": "",
+                    "rightValue": "TECH_SUPPORT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TECH_SUPPORT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "99c1145d-e3f3-4bdc-b386-a393bd212bbf",
+                    "leftValue": "",
+                    "rightValue": "SALES",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SALES"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        880,
+        -144
+      ],
+      "id": "447c57ef-903b-490d-a5e0-b40a16527ce9",
+      "name": "Enrutador por categoría"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "126e113c-f0d0-4fff-93b7-b53944e60771",
+              "name": "customer_id",
+              "value": "=1",
+              "type": "string"
+            },
+            {
+              "id": "c62373c6-c419-4c50-a671-5e5108fc384a",
+              "name": "request_id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "32018063-1409-4502-b1d0-aa6f7c81b64b",
+              "name": "category",
+              "value": "={{ $json.output.trim().toUpperCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        -160
+      ],
+      "id": "d06a8227-859c-4ab3-8685-65fc1d48225b",
+      "name": "Filtrar payload CRM"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ImY8FjuP0san4kWR",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ImY8FjuP0san4kWR",
+          "cachedResultName": "Worker CRM - Consulta de cliente"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_id": "={{ $json.customer_id }}",
+            "request_id": "={{ $json.request_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1488,
+        -160
+      ],
+      "id": "fd3b1951-ad87-43e7-9a79-3463986b7b92",
+      "name": "Llamar Worker CRM",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "970f1a6e-59fe-49c5-93b3-b30010be71a1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1888,
+        -144
+      ],
+      "id": "2423320b-8425-4808-8402-13426c7ea486",
+      "name": "¿CRM OK?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e74f60c-9e4c-4f51-9913-a04887d366d6",
+              "name": "category",
+              "value": "={{ $('Filtrar payload CRM').item.json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "fdc84780-7883-49a4-9df8-205d150a116a",
+              "name": "customer_name",
+              "value": "={{ $json.data.name }}",
+              "type": "string"
+            },
+            {
+              "id": "dbbc46c9-cd81-4a99-a74b-b311731d69df",
+              "name": "company",
+              "value": "={{ $json.data.company }}",
+              "type": "string"
+            },
+            {
+              "id": "1430d23a-ba41-4288-9feb-2b4efcdde7f5",
+              "name": "customer_message",
+              "value": "={{ $('Mensaje del cliente').item.json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2224,
+        -160
+      ],
+      "id": "b9138ebf-225b-4fbb-a073-a3790683ba0a",
+      "name": "Filtrar payload Redactor"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DZPMAhWO2r9rPRPw",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DZPMAhWO2r9rPRPw",
+          "cachedResultName": "Worker Redactor - Respuesta al cliente"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "={{ $json.category }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "company": "={{ $json.company }}",
+            "customer_message": "={{ $json.customer_message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "String",
+              "displayName": "String",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1504,
+        160
+      ],
+      "id": "8a5d63c1-2c63-49a7-87a0-479bc818c0c4",
+      "name": "Llamar Worker Redactor",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "SUB-WORCKFLOW",
+        "height": 240,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -224
+      ],
+      "id": "5d940bcb-783c-4747-8bd6-5066ea79c05a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "SUB-WORKFLOW\n",
+        "height": 240,
+        "width": 336,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        96
+      ],
+      "id": "e0f68831-8098-427f-aff0-f9955bfea803",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8347571d-2bb7-4c5c-8d6f-d67e92939b1c",
+              "name": "output",
+              "value": "=No pudimos procesar tu consulta de forma automática. La derivamos a un supervisor humano que te contactará a la brevedad. Tu número de referencia es {{ $execution.id }}.",
+              "type": "string"
+            },
+            {
+              "id": "d4df2b8a-71b5-4b33-89e8-c8605e058acd",
+              "name": "status",
+              "value": "escalated",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        448
+      ],
+      "id": "b6ec7c8f-56df-4a21-a3ca-71a6c1a1dc2d",
+      "name": "Escalar a supervisor"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fbe6369d-0544-4076-b400-839706821964",
+              "name": "output",
+              "value": "={{ $json.data?.reply_text || 'Recibimos tu consulta, pero no pudimos generar una respuesta automática. Un supervisor humano te contactará a la brevedad. Referencia: ' + $execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1888,
+        144
+      ],
+      "id": "7468055e-d281-4348-bc2d-1af828252393",
+      "name": "Respuesta final"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Mensaje del cliente": {
+      "main": [
+        [
+          {
+            "node": "Triaje IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Triaje IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triaje IA": {
+      "main": [
+        [
+          {
+            "node": "Enrutador por categoría",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalar a supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutador por categoría": {
+      "main": [
+        [
+          {
+            "node": "Filtrar payload CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filtrar payload CRM",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Llamar Worker Redactor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filtrar payload CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalar a supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar payload CRM": {
+      "main": [
+        [
+          {
+            "node": "Llamar Worker CRM",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Llamar Worker Redactor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar Worker CRM": {
+      "main": [
+        [
+          {
+            "node": "¿CRM OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalar a supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿CRM OK?": {
+      "main": [
+        [
+          {
+            "node": "Filtrar payload Redactor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalar a supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar Worker Redactor": {
+      "main": [
+        [
+          {
+            "node": "Respuesta final",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalar a supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5347f52c-2d05-4109-a481-4c1021eb7e62",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "857bad5d6d2f082e5be783eec1400216fbcc83fc85ecc9ae880cd6fe7918ca14"
+  },
+  "nodeGroups": [],
+  "id": "8D0In8EFrwp6hKHd",
+  "tags": []
+}

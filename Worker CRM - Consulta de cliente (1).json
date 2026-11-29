@@ -1,0 +1,172 @@
+{
+  "name": "Worker CRM - Consulta de cliente",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "customer_id"
+            },
+            {
+              "name": "request_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a3e5fce3-6ffe-4154-ae15-a4b1e837e162",
+      "name": "Recibir datos del Manager"
+    },
+    {
+      "parameters": {
+        "url": "=https://jsonplaceholder.typicode.com/users/{{ $json.customer_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "29c77b5f-e86f-4b07-b10a-1c6502e79f22",
+      "name": "Consultar CRM",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2417760f-7f26-4a7d-b02f-54eabcc78295",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "e4cbc81d-adc2-4ce1-9c2d-ec36862aba11",
+              "name": "data.customer_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "ded8beca-8b11-425d-aa0a-5ff3f7496b0b",
+              "name": "data.name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "52d405a7-6bf7-4ab4-84e7-2650f9e029e6",
+              "name": "data.email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "b8a7f8c0-78ab-42a7-84f8-390a6877a3ac",
+              "name": "data.company",
+              "value": "={{ $json.company.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        512,
+        -160
+      ],
+      "id": "75309afc-09e4-474e-910c-e71876ff13bc",
+      "name": "Contrato OK"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3885ea35-4400-4718-92b5-5b891505ec6e",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "56318237-8df7-4090-826c-fe9416e2d10b",
+              "name": "message",
+              "value": "No se pudo consultar el CRM",
+              "type": "string"
+            },
+            {
+              "id": "0bb6ddf4-e632-406b-8a81-2c678d3c7df0",
+              "name": "detail",
+              "value": "={{ $json.error?.message || 'sin detalle' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        512,
+        80
+      ],
+      "id": "270dc538-d111-4746-a96a-62b72f6f6cee",
+      "name": "Contrato ERROR",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibir datos del Manager": {
+      "main": [
+        [
+          {
+            "node": "Consultar CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar CRM": {
+      "main": [
+        [
+          {
+            "node": "Contrato OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contrato ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "any",
+    "availableInMCP": false
+  },
+  "versionId": "01add25a-0898-4b4f-a305-cbf15d69929b",
+  "meta": {
+    "instanceId": "857bad5d6d2f082e5be783eec1400216fbcc83fc85ecc9ae880cd6fe7918ca14"
+  },
+  "nodeGroups": [],
+  "id": "ImY8FjuP0san4kWR",
+  "tags": []
+}

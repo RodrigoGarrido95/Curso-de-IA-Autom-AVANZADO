@@ -1,0 +1,200 @@
+{
+  "name": "Worker Redactor - Respuesta al cliente",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "String"
+            },
+            {
+              "name": "category"
+            },
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "company"
+            },
+            {
+              "name": "customer_message"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d00e1358-2031-46da-b4ce-a13579882216",
+      "name": "Recibir datos del Manager"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        208
+      ],
+      "id": "fd583cfc-d70f-472e-b9e5-ee5767e4e103",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Categoría de la consulta: {{ $json.category }}\nCliente: {{ $json.customer_name }} ({{ $json.company }})\nMensaje del cliente: {{ $json.customer_message }}\n\nRedactá una respuesta breve, cordial y profesional en español (máximo 5 líneas). No inventes datos.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ac75079b-bcd7-431a-8f27-c77e6a56d90a",
+      "name": "Redactar respuesta",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67b94beb-6938-4de4-ba2f-0ad3acf53214",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "0866cd63-ae87-4749-99a0-ff7150f15b94",
+              "name": "data.category",
+              "value": "={{ $('Recibir datos del Manager').item.json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "74972f2b-db49-41b9-aff6-f23438f3088c",
+              "name": "data.reply_text",
+              "value": "={{ $json.text || $json.output || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        592,
+        -144
+      ],
+      "id": "364213ba-908a-47f6-9a76-556465c5d050",
+      "name": "Contrato OK"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4597944f-20ed-4f96-9c0d-83c553047212",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "1ead026e-e7fd-40c4-9b98-9a2e20100602",
+              "name": "message",
+              "value": "No se pudo generar la respuesta",
+              "type": "string"
+            },
+            {
+              "id": "948dcc80-feac-4be2-b1fa-96fa1315910e",
+              "name": "detail",
+              "value": "={{ $json.error?.message || 'sin detalle' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        592,
+        96
+      ],
+      "id": "00b15366-7769-452f-b803-1ad583cfc88d",
+      "name": "Contrato ERROR"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibir datos del Manager": {
+      "main": [
+        [
+          {
+            "node": "Redactar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Redactar respuesta",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Contrato OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contrato ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fe264d85-fb91-422e-89a9-84d0538fe8ef",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "857bad5d6d2f082e5be783eec1400216fbcc83fc85ecc9ae880cd6fe7918ca14"
+  },
+  "nodeGroups": [],
+  "id": "DZPMAhWO2r9rPRPw",
+  "tags": []
+}
